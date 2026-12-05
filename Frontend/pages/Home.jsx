@@ -88,12 +88,17 @@ export default function HomePage() {
       });
 
     async function loadProfile() {
-      /*try {
+      try {
         const data = await api('/api/auth/me');
         const nextProfile = data.profile || null;
         setProfile(nextProfile);
         setSelectedAllergens(nextProfile?.allergens ?? []);
-        
+
+        // Apply the saved budget and goal (T0-84)
+        const saved = nextProfile?.recommendationPreferences;
+        if (saved?.budget != null) setBudget(String(saved.budget));
+        if (saved?.goal) setGoal(saved.goal);
+
         if (!nextProfile) {
           setSavedOrders([]);
           setSavedOrdersError('');
@@ -107,15 +112,10 @@ export default function HomePage() {
           setSavedOrdersError(error.message);
         }
       } catch {
-        const saved = nextProfile?.recommendationPreferences;
-        if (saved?.budget != null) setBudget(String(saved.budget));
-        if (saved?.goal) setGoal(saved.goal);
-      })
-      .catch(() => {
         setProfile(null);
         setSavedOrders([]);
         setSelectedAllergens([]);
-      }*/
+      }
     }
     loadProfile();
     window.addEventListener(AUTH_CHANGED_EVENT, loadProfile);
