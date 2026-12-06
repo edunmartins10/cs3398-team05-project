@@ -10,7 +10,8 @@
     "dev": "node scripts/dev.mjs",
     "start": "node Backend/server.js",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test Frontend/lib/bundles.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.104.0",
