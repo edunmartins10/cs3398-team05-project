@@ -65,6 +65,34 @@ If **any** item is missing a value, that nutrient is `null` (unknown). It is nev
 - A configuration is skipped if the same item would appear twice in one bundle. An item is never counted twice.
 - Budget pruning: while choosing, the code assumes the cheapest choices for the groups still to come. If the bundle would be over budget even then, that whole branch is dropped early.
 
+## Menu item roles
+
+Every menu item can have a `role` that says what part of a meal it is: `entree`, `side`, `drink` or `add-on` (sauces, desserts and shakes are add-ons). The code is in `Frontend/lib/roles.js`.
+
+Where roles come from:
+
+- **Sample menu:** `Frontend/data/menuRoles.js` lists the role for each item name, with a small override list for a name that differs at one restaurant (Mac & Cheese is a side at most places but a full meal at Panera).
+- **Menu import:** a line may end with an optional fifth field, for example `Small fries | 2.29 | 300 | 4 | side`.
+- **Restaurant data / API:** `convertMeals` reads `role`, or the item's category name if there is no role (for example "Beverages" becomes `drink`).
+
+Other spellings are accepted and mapped to the four roles (for example "entrees", "main", "beverage", "extras").
+
+### What happens with a missing or unrecognized role
+
+The role becomes `null`. An item with no role never qualifies as an entree, and it cannot fill any bundle slot that asks for a role. It is not guessed from the name. It can still be recommended on its own as before.
+
+### Roles in a bundle
+
+An option group asks for one role. It uses the group's `role` field, or the group `id` when the id is one of the four role names (so a group with id `side` needs a side). Only menu items with exactly that role can fill the group. A group whose role is not one of the four names has no requirement.
+
+`validateBundle(template, menu)` returns a list of plain-language problems and never throws, so a bad bundle from a data source can be reported and skipped. It reports a missing restaurant, a price that is not a whole number of cents, items that are not on the menu, empty groups, and items with the wrong or missing role.
+
+### What a restaurant can provide
+
+- **Price:** `basePrice`, plus the adjustments and pricing rules.
+- **Included items:** `fixed` for items that are always in, and option groups for the choices.
+- **Nutrition:** normally added up from the items. A bundle can also carry a `nutrition` object with the totals the restaurant publishes (for example `{ calories: 1000 }`). A published value replaces the sum for that nutrient, and the nutrients it does not list are still added up. The same published value is used for every configuration of that bundle, so it fits best a bundle with no choices.
+
 ## How bundles are compared
 
 `compareWithComposed(config, composedMeals)` compares one configuration with:
@@ -76,10 +104,11 @@ If **any** item is missing a value, that nutrient is `null` (unknown). It is nev
 
 ## Tests
 
-`npm test` runs 12 tests. They cover choosing options, price and nutrition, conditional pricing rules, unknown nutrition, budget pruning, fixed items, duplicates, missing menu items, and comparison with composed meals.
+`npm test` runs 25 tests. They cover choosing options, price and nutrition, conditional pricing rules, unknown nutrition, budget pruning, fixed items, duplicates, missing menu items, comparison with composed meals, and (T0-96) role names, missing or unrecognized roles, roles in the sample menu, import and conversion, role checks on bundle slots, bundle validation and published nutrition.
 
 ## Limitations
 
 - Bundles are not connected to the recommendation screen yet. That depends on the multi-item recommendation work (T0-97).
 - The prices in `sampleBundles.js` are made-up demo values, not real restaurant prices.
-- Menu items do not carry a meal role (entree, side, drink, add-on) in the data, so the "choose 1 entree" style groups rely on the item names. Handling roles and unrecognized roles is still open under T0-96.
+- The roles in the sample menu are our own judgment calls, made by item name. Real restaurant data should supply its own.
+- Items without a role are not shown in bundle slots. Roles are not used by the recommendation screen yet.

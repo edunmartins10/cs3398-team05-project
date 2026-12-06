@@ -1,4 +1,5 @@
 import { calculateDietaryScore } from './dietaryScore.js';
+import { normalizeRole } from './roles.js';
 
 export const money = (cents) => '$' + (cents / 100).toFixed(2);
 
@@ -119,7 +120,7 @@ export function parseMenu(text, restaurant, start) {
   return lines.map((line, i) => {
     const p = line.split('|').map((x) => x.trim());
     if (
-      p.length !== 4 ||
+      (p.length !== 4 && p.length !== 5) ||
       !p[0] ||
       !/^\$?\d+(\.\d{1,2})?$/.test(p[1]) ||
       !/^\d+(\.\d+)?$/.test(p[2]) ||
@@ -133,7 +134,9 @@ export function parseMenu(text, restaurant, start) {
     if (price <= 0 || price > 100000 || calories > 10000 || protein > 1000 || p[0].length > 150) {
       throw Error('Line ' + (i + 1) + ': check the price, nutrition, or item-name length.');
     }
-    return { id: start + i, restaurant, name: p[0], price, calories, protein, allergens: [], source: 'custom' };
+    // Optional 5th field: entree, side, drink or add-on. Missing or unrecognized means no role (null).
+    const role = normalizeRole(p[4]);
+    return { id: start + i, restaurant, name: p[0], role, price, calories, protein, allergens: [], source: 'custom' };
   });
 }
 
