@@ -225,21 +225,23 @@ export default function AuthDialog({ open, onClose, onSignedIn, initialMessage =
             />
             <label htmlFor="signupPassword">Password</label>
             <div className="relative">
-              <input id="signupPassword" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={10} required placeholder="At least 10 characters" className="w-full pr-12"/>
+              <input
+                id="signupPassword"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                minLength={PASSWORD_MIN_LENGTH}
+                required
+                placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
+                value={signupPassword}
+                onChange={(event) => {
+                  setSignupPassword(event.target.value);
+                  setSignupValidationErrors((current) => current.filter((item) => item.field !== 'password'));
+                }}
+                className="w-full pr-12"
+              />
               <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800"> {showPassword ? <EyeOff size={20} /> : <Eye size={20} />} </button>
-          </div>
-            <input
-              id="signupPassword"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="Password"
-              value={signupPassword}
-              onChange={(event) => {
-                setSignupPassword(event.target.value);
-                setSignupValidationErrors((current) => current.filter((item) => item.field !== 'password'));
-              }}
-            />
+            </div>
             {/* Keep this guidance in sync with the Supabase Auth password policy. */}
             <ul className="fine mt-2 space-y-1" aria-label="Password requirements">
               <SignupRequirement valid={signupPassword.length >= PASSWORD_MIN_LENGTH}>
