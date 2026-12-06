@@ -17,18 +17,32 @@
 //     ],
 //     pricingRules: [                       // price changes that are NOT additive
 //       { when: { side: 'French Fries', drink: 'Coca-Cola' }, adjustment: -25 }
-//     ]
+//     ],
+//     nutrition: { calories: 1100 }         // optional: totals the restaurant publishes
 //   }
+//
+// Roles (T0-96): an option group asks for one kind of item. The group's `role`
+// ('entree', 'side', 'drink' or 'add-on') is used, or its id when the id is one of
+// those names. Only menu items with exactly that role can fill the group. An item
+// with a missing or unrecognized role never qualifies. A group whose role is not
+// one of the four names has no role requirement.
 //
 // All prices are in cents, the same as the menu items in value.js.
 // A "configuration" is one valid way to fill in the choices:
 //   { selection: { side: 'French Fries', drink: 'Coca-Cola' }, items: [...], price, calories, ... }
+
+import { roleOf, normalizeRole } from './roles.js';
 
 const NUTRIENTS = ['calories', 'protein', 'carbs', 'fat', 'fiber', 'sodium'];
 
 // Find a menu item by restaurant + name. Returns undefined if it isn't on the menu.
 export function findMenuItem(menu, restaurant, name) {
   return menu.find((item) => item.restaurant === restaurant && item.name === name);
+}
+
+// The role an option group asks for, or null when it has no requirement.
+export function groupRole(group) {
+  return normalizeRole(group.role ?? group.id);
 }
 
 // Price = base price + the adjustment of each selected choice + any matching pricing rules.
@@ -77,6 +91,14 @@ export function buildConfiguration(template, selection, menu) {
   const items = names.map((name) => findMenuItem(menu, template.restaurant, name));
   if (items.some((item) => !item)) return null;
 
+  // Every selected item must have the role its group asks for.
+  const fixedCount = template.fixed?.length ?? 0;
+  const groups = template.optionGroups ?? [];
+  for (let i = 0; i < groups.length; i++) {
+    const wanted = groupRole(groups[i]);
+    if (wanted && roleOf(items[fixedCount + i]) !== wanted) return null;
+  }
+
   const price = bundlePrice(template, selection);
   return {
     bundleId: template.id,
@@ -85,8 +107,55 @@ export function buildConfiguration(template, selection, menu) {
     selection: { ...selection },
     items,
     price,
-    ...sumNutrition(items),
+    ...bundleNutrition(template, items),
   };
+}
+
+// Nutrition for a bundle. Normally it is added up from the items. If the restaurant
+// publishes its own totals (template.nutrition), a published value is used instead
+// of the sum for that nutrient. Nutrients it does not publish are still added up.
+function bundleNutrition(template, items) {
+  const summed = sumNutrition(items);
+  const published = template.nutrition ?? {};
+  for (const nutrient of NUTRIENTS) {
+    if (published[nutrient] != null) summed[nutrient] = published[nutrient];
+  }
+  return summed;
+}
+
+// Check a bundle template (for example one a restaurant or data source supplied)
+// against a menu. Returns a list of plain-language problems; empty means it is fine.
+// Nothing is thrown, so a bad bundle can be reported and skipped.
+export function validateBundle(template, menu) {
+  const problems = [];
+  const label = template?.name ?? template?.id ?? 'bundle';
+
+  if (!template?.restaurant) problems.push(`${label}: no restaurant`);
+  if (!Number.isInteger(template?.basePrice) || template.basePrice < 0) {
+    problems.push(`${label}: basePrice must be a whole number of cents`);
+  }
+
+  for (const name of template?.fixed ?? []) {
+    if (!findMenuItem(menu, template.restaurant, name)) {
+      problems.push(`${label}: included item "${name}" is not on the menu`);
+    }
+  }
+
+  for (const group of template?.optionGroups ?? []) {
+    if (!group.choices?.length) problems.push(`${label}: group "${group.id}" has no choices`);
+    const wanted = groupRole(group);
+    for (const choice of group.choices ?? []) {
+      const item = findMenuItem(menu, template.restaurant, choice.item);
+      if (!item) {
+        problems.push(`${label}: "${choice.item}" is not on the menu`);
+      } else if (wanted && roleOf(item) !== wanted) {
+        const actual = roleOf(item) ?? 'no recognized role';
+        problems.push(`${label}: "${choice.item}" has ${actual}, but group "${group.id}" needs ${wanted}`);
+      }
+    }
+  }
+
+  return problems;
 }
 
 // Generate ONLY the valid configurations that fit the budget.

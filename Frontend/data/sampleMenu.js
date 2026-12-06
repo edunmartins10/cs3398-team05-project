@@ -1,3 +1,5 @@
+import { sampleMenuRole } from './menuRoles.js';
+
 const sample = [
   ["McDonald's", "Big Mac", 5.99, 590, 25, ["dairy", "gluten", "egg", "soy", "red-meat"]],
   ["McDonald's", "Quarter Pounder with Cheese", 6.49, 520, 30, ["dairy", "gluten", "soy", "red-meat"]],
@@ -247,6 +249,8 @@ export function createSampleMenu() {
     restaurant: x[0],
     name: x[1],
     category: x[1].toLowerCase().includes('drink') ? 'drink' : undefined,
+    // entree, side, drink or add-on. null when the item is not listed (see menuRoles.js).
+    role: sampleMenuRole(x[0], x[1]),
     price: Math.round(x[2] * 100),
     calories: x[3],
     protein: x[4],

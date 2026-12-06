@@ -41,7 +41,7 @@ export default function ImportDialog({ open, onClose, onSubmit, error }) {
         <input id="restaurantName" name="restaurantName" maxLength={60} required placeholder="e.g. Campus Grill" />
         <label htmlFor="restaurantZip">Restaurant ZIP code <span className="optional">optional, used for distance estimates</span></label>
         <input id="restaurantZip" name="restaurantZip" inputMode="numeric" pattern="\d{5}" maxLength={5} placeholder="e.g. 78666" />
-        <label htmlFor="menuText">One item per line: name | price | calories | protein (g)</label>
+        <label htmlFor="menuText">One item per line: name | price | calories | protein (g) | role (optional)</label>
         <textarea
           id="menuText"
           name="menuText"
@@ -50,8 +50,8 @@ export default function ImportDialog({ open, onClose, onSubmit, error }) {
           placeholder={'Chicken sandwich | 5.49 | 460 | 28\nSmall fries | 2.29 | 300 | 4'}
         />
         <p className="fine">
-          Use a period for decimals. Supply all four fields; unknown nutrition won’t be guessed. Imported menus last
-          until you reload this page.
+          Use a period for decimals. Supply the first four fields; unknown nutrition won’t be guessed. The role can be
+          entree, side, drink or add-on; leave it off if you are not sure. Imported menus last until you reload this page.
         </p>
         <div id="importError" role="alert">
           {error}

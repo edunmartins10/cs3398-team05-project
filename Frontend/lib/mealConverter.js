@@ -1,3 +1,5 @@
+import { normalizeRole } from './roles.js';
+
 export function convertMeals(restaurants) {
     const meals = [];
 
@@ -11,6 +13,9 @@ export function convertMeals(restaurants) {
                 restaurantName: restaurant.name,
                 price: item.price,
                 category: item.category,
+                // The data source may give the role as `role` or as its category name.
+                // Anything we do not recognise becomes null (never an entree).
+                role: normalizeRole(item.role ?? item.category),
 
                 nutrition: {
                     calories: nutrition.calories ?? 0,
@@ -42,6 +47,9 @@ export function convertFrontendMeals(menu) {
 
         // Sample menus do not provide meal categories
         category: null,
+
+        // entree, side, drink or add-on; null when the menu item has no recognised role
+        role: normalizeRole(item.role),
 
        nutrition: {
   calories: item.calories ?? null,
