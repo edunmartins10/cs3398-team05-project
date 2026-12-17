@@ -6,7 +6,7 @@ import Results from '../components/Results.jsx';
 import ImportDialog from '../components/ImportDialog.jsx';
 import OrderDialog from '../components/OrderDialog.jsx';
 import RecWidget from '../components/RecWidget.jsx';
-import { createSampleMenu } from '../data/sampleMenu.js';
+
 import { parseMenu, rankedOrders, restaurantNames } from '../lib/value.js';
 import { api, AUTH_CHANGED_EVENT, postJson, putJson } from '../lib/api.js';
 import { distanceMiles, radiusLimit, restaurantLocations, validLocation } from '../lib/location.js';
@@ -16,8 +16,10 @@ import RestaurantMap from '../components/RestaurantMap.jsx';
 const DEFAULTS = { budget: '10', minimum: '400', combos: true };
 
 export default function HomePage() {
-  const [menu, setMenu] = useState(createSampleMenu);
-  const [selected, setSelected] = useState(() => new Set(createSampleMenu().map((x) => x.restaurant)));
+  const [menu, setMenu] = useState([]);
+  const [selected, setSelected] = useState(() => new Set());
+  const [menuLoading, setMenuLoading] = useState(true);
+  const [menuError, setMenuError] = useState('');
   const [budget, setBudget] = useState(DEFAULTS.budget);
   const [goal, setGoal] = useState('');
   const [minimum, setMinimum] = useState(DEFAULTS.minimum);
@@ -71,6 +73,44 @@ export default function HomePage() {
     () => rankedOrders(visibleMenu, selected, budget, minimum, combos, goal, selectedAllergens),
     [visibleMenu, selected, budget, minimum, combos, goal, selectedAllergens],
   );
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadMenu() {
+        try {
+            const data = await api('/api/nutrition/menu');
+
+            if (!Array.isArray(data.menu)) {
+                throw new Error('Invalid menu data.');
+            }
+
+            if (!active) return;
+
+            setMenu(data.menu);
+
+            setSelected(
+                new Set(data.menu.map(item => item.restaurant))
+            );
+
+            setMenuError('');
+        } catch (error) {
+            if (active) {
+                setMenuError(error.message);
+            }
+        } finally {
+            if (active) {
+                setMenuLoading(false);
+            }
+        }
+    }
+
+    loadMenu();
+
+    return () => {
+        active = false;
+    };
+}, []);
 
   useEffect(() => {
     api('/api/auth/preferences/options')
@@ -273,6 +313,9 @@ export default function HomePage() {
           /> : <p className="py-4 text-[#63726c]" role="status">Loading recommendation settings…</p>}
           <Results
             list={list}
+            menuLoading={menuLoading}
+            menuError={menuError}
+            allergenRestrictionsActive={selectedAllergens.length > 0}
             goal={goal}
             goalLabel={goalLabel}
             budgetDollars={budget}

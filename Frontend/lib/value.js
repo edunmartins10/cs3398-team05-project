@@ -142,6 +142,7 @@ export function parseMenu(text, restaurant, start) {
 
 function itemMatchesRestrictions(item, selectedAllergens = []) {
   if (!selectedAllergens.length) return true;
+  if (!Array.isArray(item.allergens)) return false;
   const allergens = new Set(item.allergens || []);
   return !selectedAllergens.some((restriction) => {
     if (restriction === 'lactose') return allergens.has('dairy');

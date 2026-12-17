@@ -148,3 +148,84 @@ algorithm where possible, so deploying it does not require an undocumented
 manual dashboard update.
 
 ## server.js
+
+
+
+## FatSecret Nutrition API Integration
+
+The Bitewise recommendation system retrieves nutritional information from the FatSecret Platform API instead of using sample menu data.
+
+### Configuration
+
+1. Create a FatSecret Platform developer account.
+2. Obtain a client ID and client secret.
+3. Configure the authorized IP address in the FatSecret developer dashboard.
+4. Create a `.env` file in the project root containing:
+
+```env
+FATSECRET_CLIENT_ID=your_client_id
+FATSECRET_CLIENT_SECRET=your_client_secret
+```
+
+Never commit API credentials to the repository.
+
+### API Endpoint
+
+`GET /api/nutrition/menu`
+
+Returns restaurant menu items with pricing from the existing restaurant database and nutritional information from FatSecret.
+
+### Implementation
+
+- `Backend/services/fatsecret.js` — OAuth authentication, food searches, food retrieval, and nutrition normalization.
+- `Backend/services/fatsecretIds.js` — Stored food and serving ID mappings.
+- `Backend/services/menu.js` — Restaurant data retrieval, nutrition integration, validation, and request coordination.
+- `Backend/routes/nutrition.js` — Nutrition API endpoint.
+- `Frontend/pages/Home.jsx` — Retrieves menu data from the backend.
+- `Frontend/components/Results.jsx` — Displays recommendations, nutrition attribution, loading states, and errors.
+
+### Supported Restaurants
+
+| Restaurant | Matched items | Database items |
+|---|---:|---:|
+| McDonald's | 7 | 10 |
+| Burger King | 15 | 20 |
+| Wendy's | 14 | 14 |
+| Total | 36 | 44 |
+
+### Current Limitations
+
+- Unmapped items and unverified serving sizes are excluded.
+- Cedar & Stone Kitchen and Sunrise Junction Cafe are not currently supported.
+- Restaurant prices are supplied by the existing restaurant database and may vary by location.
+- FatSecret allergen information is currently unavailable through this integration. Items with unknown allergens are excluded when dietary restrictions are active.
+- Repeated page visits can trigger additional API requests.
+- API access depends on valid credentials, authorized IP addresses, and FatSecret rate limits.
+
+### Performance
+
+Stored food and serving IDs reduce the estimated number of FatSecret requests per complete menu retrieval from 82 to 36, excluding authentication.
+
+Concurrent menu requests share an existing retrieval operation.
+
+### Testing
+
+- Successfully retrieved nutrition for 36 menu items.
+- Verified restaurant filtering, budget filtering, recommendation goals, loading states, and page navigation.
+- All 25 existing automated tests passed.
+- Production build completed successfully.
+
+### Future Improvements
+
+- Expand restaurant and menu item coverage.
+- Improve serving-size verification.
+- Add verified allergen information.
+- Implement permitted caching and improved rate-limit handling.
+- Add automated tests specifically for the nutrition API.
+- Review FatSecret licensing, nutrition data retention, dietary recommendation features, user terms, and attribution across all screens before public deployment.
+
+### References
+
+- [FatSecret Platform API](https://platform.fatsecret.com/)
+- [API Documentation](https://platform.fatsecret.com/docs)
+- [Terms of Use](https://platform.fatsecret.com/terms)
