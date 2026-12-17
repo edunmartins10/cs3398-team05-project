@@ -7,6 +7,18 @@ import { findSavedOrder } from "../lib/savedOrders.js";
 import FavoriteToggle from './FavoriteToggle.jsx';
 import "./Results.css";
 
+function sourceLabel(source) {
+    if (source === "fatsecret") return "FatSecret nutrition";
+
+    if (source === "sample" || source === "menu-research-demo") {
+        return "Sample menu";
+    }
+
+    if (source === "custom") return "Your menu";
+
+    return "Menu data";
+}
+
 function Winner({ order, goal, goalLabel, budgetCents, distance, onOrder, savedOrders, onToggleFavorite, onMap }) {
 
   const metric = winnerMetric(order, goal);
@@ -19,7 +31,7 @@ function Winner({ order, goal, goalLabel, budgetCents, distance, onOrder, savedO
         <div>
           <div className="restaurant">
             {order.restaurant} ·{" "}
-            {order.source === "sample" ? "Sample menu" : "Your menu"}
+            {sourceLabel(order.source)}
             {Number.isFinite(distance) && (
               <span className="distance-marker">
                 ⌖ {distance.toFixed(1)} mi away
@@ -52,9 +64,11 @@ function Winner({ order, goal, goalLabel, budgetCents, distance, onOrder, savedO
       <p className="winner-note">
         {Math.round(order.cpd)} calories and {order.ppd.toFixed(1)}g protein for
         every dollar.{" "}
-        {order.source === "sample"
-          ? "Check local menu prices before ordering."
-          : "Based on the prices and nutrition you entered."}
+        {order.source === "fatsecret"
+          ? "Nutrition provided by FatSecret. Prices are from our restaurant database and may vary by location."
+          : order.source === "custom"
+          ? "Based on the prices and nutrition you entered."
+           : "check local menu prices before ordering."}
       </p>
 
       <div className="winner-actions">
@@ -79,6 +93,8 @@ function Winner({ order, goal, goalLabel, budgetCents, distance, onOrder, savedO
 
 export default function Results({
   list,
+  menuLoading = false,
+  menuError = ' ',
   goal,
   goalLabel,
   budgetDollars,
@@ -114,7 +130,18 @@ export default function Results({
       </div>
 
       <div aria-live="polite">
-        {!list.length ? (
+        {menuLoading ? (
+          <div className="empty">
+            <h3>Loading restaurant menus...</h3>
+            <p>retrieving nutrition data from FatSecret</p>
+          </div>
+        ) : menuError ? (
+          <div className="empty">
+            <h3>Unable to load restaurant menus.</h3>
+            <p>{menuError}</p>
+            <p>Please refresh the page to try again.</p>
+          </div>
+        ) : !list.length ? (
           <div className="empty">
             <h3>No orders fit just yet.</h3>
             <p>
@@ -159,7 +186,7 @@ export default function Results({
                 <div>
                   <div className="restaurant">
                     {x.restaurant} ·{" "}
-                    {x.source === "sample" ? "Sample" : "Your menu"}
+                    {sourceLabel(x.source)}
                     {Number.isFinite(distances[x.restaurant]) && (
                       <span className="distance-marker">
                         ⌖ {distances[x.restaurant].toFixed(1)} mi away
@@ -210,16 +237,31 @@ export default function Results({
         <p>
           Balanced value gives equal weight to calories per dollar and protein
           per dollar, normalized against the best eligible order in each
-          category. Protein and calorie modes rank their respective 
-          protien-per-dollar and calorie-per-dollar ratio. 
+          category. Protein and calorie modes rank their respective
+          protien-per-dollar and calorie-per-dollar ratio.
           Combinations contain at most two
           menu items from one restaurant, with repeats allowed.
         </p>
         <p>
           Calories are an energy measure, not a measure of portion size, taste,
-          or health. Scores compare only the menu items in this tool. Sample
-          nutrition values are illustrative.
+          or health. Scores compare only the menu items in this tool.
+          Nutrition for API menu item is provided by FatSecret.
+          Nutritional values and restaurant prices may vary.
         </p>
+        <p>
+          <a href="https://platform.fatsecret.com">Powered by fatsecret Platform API</a>
+        </p>
+
+        <p>
+         <a href="https://platform.fatsecret.com/terms">
+            FatSecret API Terms of Use
+          </a>
+        </p>
+
+        <p>
+        Nutritional information is for informational purposes only
+        and is not a substitute for professional medical advice.
+      </p>
       </details>
     </section>
   );

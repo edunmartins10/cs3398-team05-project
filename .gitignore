@@ -4,3 +4,9 @@ dist
 *.local
 .vscode/tasks.json
 /data/accounts.json
+
+
+# Environment variables and API credentials
+.env
+.env.*
+!.env.example
